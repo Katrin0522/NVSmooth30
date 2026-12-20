@@ -79,7 +79,9 @@ SM86_BASE_FPS_CAP=0
 
 Diagnostics are written to `nvsmooth30.log` beside the game executable.
 
-The overlay shows base FPS before frame generation. `ACTIVE` means the mod detected the NvPresent wrapper; it does not measure generated frames. `DX11-DX12` indicates that the bridge handled the frame. The overlay supports single-sample 8-bit RGBA and BGRA DirectX 11 back buffers.
+`PRESENT` counts primary non-test Present calls per second, including attempts that may fail. It does not measure displayed or generated frames. `NVP: DETECTED` means the mod found an NvPresent wrapper or hook. `UNSEEN` means neither was detected. Neither state proves whether frame generation is running.
+
+`DX11-DX12` indicates that the bridge handled the frame. `DX11 NATIVE` means the bridge was not attempted. `DX11 FALLBACK` means the bridge failed and the mod used the original Present path. Check `nvsmooth30.log` for details. The overlay supports single-sample 8-bit RGBA and BGRA DirectX 11 back buffers.
 
 This fork includes [Chiamare's v0.1.1-r620fix](https://github.com/Chiamare/NVSmooth30/releases/tag/v0.1.1-r620fix) for NVIDIA drivers 621.01 and newer.
 

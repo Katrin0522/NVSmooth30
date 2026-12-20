@@ -35,12 +35,14 @@ void Osd::paint(bool bgra) {
         }
     };
     char text[48];
-    snprintf(text, sizeof(text), "NVSMOOTH30  BASE %5.1f FPS", fps_);
+    snprintf(text, sizeof(text), "NVSMOOTH30  PRESENT %5.1f FPS", fps_);
     line(text, 7, 0xffeeeeee);
-    snprintf(text, sizeof(text), "SMOOTH: %-7s  %s", active_ ? "ACTIVE" : "WAITING",
-             bridged_ ? "DX11-DX12" : "DX11 NATIVE");
+    const char* route = route_ == Route::Bridged ? "DX11-DX12" :
+                        route_ == Route::Fallback ? "DX11 FALLBACK" : "DX11 NATIVE";
+    if (route_ == Route::Pending) snprintf(text, sizeof(text), "DX11 CHECKING");
+    else snprintf(text, sizeof(text), "NVP: %-8s  %s", active_ ? "DETECTED" : "UNSEEN", route);
     line(text, 29, active_ ? 0xff70ff70 : (bgra ? 0xffffc050 : 0xff50c0ff));
-    last_active_ = active_; last_bridged_ = bridged_; last_bgra_ = bgra;
+    last_bgra_ = bgra;
     dirty_ = false;
 }
 
@@ -68,7 +70,7 @@ void Osd::before_present(IDXGISwapChain* chain) {
     const bool bgra = desc.Format == DXGI_FORMAT_B8G8R8A8_UNORM || desc.Format == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;
     if (!bgra && desc.Format != DXGI_FORMAT_R8G8B8A8_UNORM && desc.Format != DXGI_FORMAT_R8G8B8A8_UNORM_SRGB) return;
     if (desc.Width < width+16 || desc.Height < height+16 || desc.SampleDesc.Count != 1 || desc.Usage != D3D11_USAGE_DEFAULT) return;
-    if (dirty_ || last_active_ != active_ || last_bridged_ != bridged_ || last_bgra_ != bgra) paint(bgra);
+    if (dirty_ || last_bgra_ != bgra) paint(bgra);
     ComPtr<ID3D11Device> device;
     buffer->GetDevice(&device);
     ComPtr<ID3D11DeviceContext> context;

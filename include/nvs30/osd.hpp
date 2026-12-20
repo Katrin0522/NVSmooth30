@@ -5,12 +5,17 @@ namespace nvs30 {
 class Osd {
 public:
     void before_present(IDXGISwapChain* chain);
-    void status(bool active, bool bridged) { active_ = active; bridged_ = bridged; }
+    enum class Route { Pending, Native, Fallback, Bridged };
+    void status(bool detected, Route route) {
+        if (active_ != detected || route_ != route) dirty_ = true;
+        active_ = detected;
+        route_ = route;
+    }
 private:
     static constexpr UINT width = 384, height = 50;
     std::array<UINT, width * height> pixels_{};
-    bool visible_{true}, key_down_{}, active_{}, bridged_{}, dirty_{true};
-    bool last_active_{}, last_bridged_{}, last_bgra_{};
+    Route route_{Route::Pending};
+    bool visible_{true}, key_down_{}, active_{}, dirty_{true}, last_bgra_{};
     unsigned frames_{};
     float fps_{};
     std::chrono::steady_clock::time_point start_{};

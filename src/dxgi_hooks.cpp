@@ -93,12 +93,13 @@ HRESULT dispatch_present(IDXGISwapChain* swapchain, UINT sync_interval, UINT fla
 
     HRESULT hr{};
     const bool primary = g_primary.load() == swapchain;
-    bool bridged{};
+    bool bridged{}, attempted{};
     // Draw before either the bridge copy or the native Present consumes the buffer.
     if (primary && !(flags & DXGI_PRESENT_TEST)) g_osd.before_present(swapchain);
     if (primary && config().enable_d3d11_bridge && !(flags & DXGI_PRESENT_TEST)) {
         ComPtr<ID3D11Device> d3d11;
         if (SUCCEEDED(swapchain->GetDevice(IID_PPV_ARGS(&d3d11)))) {
+            attempted = true;
             hr = g_bridge.present(swapchain, swapchain_hwnd(swapchain), sync_interval, flags);
             bridged = SUCCEEDED(hr);
         }
@@ -115,8 +116,9 @@ HRESULT dispatch_present(IDXGISwapChain* swapchain, UINT sync_interval, UINT fla
     if (primary && !(flags & DXGI_PRESENT_TEST)) {
         const bool active = bridged ? g_bridge.wrapper_active() : wrapper_detected(swapchain);
         if (active && !g_smooth_active.exchange(true))
-            logf("[nvs30] Smooth Motion activated on PRIMARY wrapper.\n");
-        g_osd.status(active, bridged);
+            logf("[nvs30] NvPresent wrapper or Present hook detected; frame generation unverified.\n");
+        g_osd.status(active, bridged ? Osd::Route::Bridged :
+                             attempted ? Osd::Route::Fallback : Osd::Route::Native);
         g_pacer.wait();
     }
     return hr;
