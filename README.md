@@ -54,9 +54,9 @@ copy from DriverStore.
 
 ## Configuration
 
-Set environment variables before launching the game:
+Edit `NVSmooth30.ini` next to the loaded `version.dll` or `.asi` file. The mod creates it on first launch if the directory is writable. Existing files are preserved. Restart the game to apply changes. Missing or invalid settings use defaults. Environment variables are ignored.
 
-| Variable | Default | Purpose |
+| INI key | Default | Purpose |
 |---|---:|---|
 | `SM86_ENABLE_OSD` | `1` | Show the DirectX 11 overlay by default. F11 toggles visibility. Set to `0` to disable the overlay and hotkey. |
 | `SM86_ENABLE_D3D11_BRIDGE` | `1` | Enable the experimental D3D11-to-D3D12 bridge; set to `0` to disable it. |
@@ -68,13 +68,13 @@ Set environment variables before launching the game:
 | `SM86_BRIDGE_LINEARIZE` | `0` | Map sRGB source formats to linear for the bridge; default keeps source format. |
 | `SM86_NVPRESENT_PATH` | auto | Override the full path to `NvPresent64.dll`. |
 
-Example launcher:
+Example `NVSmooth30.ini`:
 
-```bat
-@echo off
-set SM86_ENABLE_D3D11_BRIDGE=1
-set SM86_ENABLE_OSD=1
-start "" "Game.exe"
+```ini
+[NVSmooth30]
+SM86_ENABLE_D3D11_BRIDGE=1
+SM86_ENABLE_OSD=1
+SM86_BASE_FPS_CAP=0
 ```
 
 Diagnostics are written to `nvsmooth30.log` beside the game executable.

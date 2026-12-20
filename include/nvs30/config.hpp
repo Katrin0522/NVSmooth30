@@ -3,8 +3,8 @@
 
 namespace nvs30 {
 struct Config {
-    bool enable_osd = false;
-    bool enable_d3d11_bridge = false;
+    bool enable_osd = true;
+    bool enable_d3d11_bridge = true;
     bool force_vsync = false;
     bool diagnostics = false;
     bool low_latency = true;
@@ -15,6 +15,6 @@ struct Config {
 };
 
 const Config& config();
-void load_config();
+void load_config(HMODULE module);
 }
 

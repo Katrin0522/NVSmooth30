@@ -4,9 +4,9 @@
 #include "nvs30/nvpresent.hpp"
 
 namespace {
-DWORD WINAPI bootstrap(void*) {
-    nvs30::load_config();
+DWORD WINAPI bootstrap(void* module) {
     nvs30::log_open();
+    nvs30::load_config(static_cast<HMODULE>(module));
     const auto& c = nvs30::config();
     nvs30::logf("[nvs30] startup %s: OSD=%d D3D11Bridge=%d ForceVSync=%d Diagnostics=%d LowLatency=%d HalfRefreshCap=%d BaseFpsCap=%.3f Linearize=%d\n",
                 NVS30_VERSION, c.enable_osd, c.enable_d3d11_bridge, c.force_vsync,
@@ -21,7 +21,7 @@ DWORD WINAPI bootstrap(void*) {
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(instance);
-        if (HANDLE thread = CreateThread(nullptr, 0, bootstrap, nullptr, 0, nullptr))
+        if (HANDLE thread = CreateThread(nullptr, 0, bootstrap, instance, 0, nullptr))
             CloseHandle(thread);
     }
     return TRUE;
