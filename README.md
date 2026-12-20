@@ -58,7 +58,7 @@ Set environment variables before launching the game:
 
 | Variable | Default | Purpose |
 |---|---:|---|
-| `SM86_ENABLE_OSD` | `0` | Draw the lightweight status OSD; F11 toggles it. |
+| `SM86_ENABLE_OSD` | `1` | Show the DirectX 11 overlay by default. F11 toggles visibility. Set to `0` to disable the overlay and hotkey. |
 | `SM86_ENABLE_D3D11_BRIDGE` | `1` | Enable the experimental D3D11-to-D3D12 bridge; set to `0` to disable it. |
 | `SM86_FORCE_VSYNC` | `0` | Force swapchain sync interval 1. |
 | `SM86_DIAGNOSTICS` | `0` | Reserve verbose diagnostic behavior. |
@@ -78,6 +78,10 @@ start "" "Game.exe"
 ```
 
 Diagnostics are written to `nvsmooth30.log` beside the game executable.
+
+The overlay shows base FPS before frame generation. `ACTIVE` means the mod detected the NvPresent wrapper; it does not measure generated frames. `DX11-DX12` indicates that the bridge handled the frame. The overlay supports single-sample 8-bit RGBA and BGRA DirectX 11 back buffers.
+
+This fork includes [Chiamare's v0.1.1-r620fix](https://github.com/Chiamare/NVSmooth30/releases/tag/v0.1.1-r620fix) for NVIDIA drivers 621.01 and newer.
 
 ## Offline driver inspection
 

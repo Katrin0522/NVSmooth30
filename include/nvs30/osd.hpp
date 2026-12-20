@@ -4,14 +4,16 @@
 namespace nvs30 {
 class Osd {
 public:
-    void on_frame(HWND hwnd, bool smooth_active, bool bridge_active);
-
+    void before_present(IDXGISwapChain* chain);
+    void status(bool active, bool bridged) { active_ = active; bridged_ = bridged; }
 private:
-    bool visible_{true};
-    bool key_down_{};
-    std::uint64_t frames_{};
+    static constexpr UINT width = 384, height = 50;
+    std::array<UINT, width * height> pixels_{};
+    bool visible_{true}, key_down_{}, active_{}, bridged_{}, dirty_{true};
+    bool last_active_{}, last_bridged_{}, last_bgra_{};
+    unsigned frames_{};
     float fps_{};
-    std::chrono::steady_clock::time_point sample_start_{std::chrono::steady_clock::now()};
+    std::chrono::steady_clock::time_point start_{};
+    void paint(bool bgra);
 };
 }
-

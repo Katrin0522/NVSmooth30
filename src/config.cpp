@@ -38,7 +38,7 @@ std::wstring env_string(const wchar_t* name) {
 const Config& config() { return g_config; }
 
 void load_config() {
-    g_config.enable_osd = env_bool(L"SM86_ENABLE_OSD", false);
+    g_config.enable_osd = env_bool(L"SM86_ENABLE_OSD", true);
     g_config.enable_d3d11_bridge = env_bool(L"SM86_ENABLE_D3D11_BRIDGE", true);
     g_config.force_vsync = env_bool(L"SM86_FORCE_VSYNC", false);
     g_config.diagnostics = env_bool(L"SM86_DIAGNOSTICS", false);

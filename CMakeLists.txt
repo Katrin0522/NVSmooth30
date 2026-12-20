@@ -33,5 +33,11 @@ target_link_libraries(NVSmooth30 PRIVATE
 )
 set_target_properties(NVSmooth30 PROPERTIES OUTPUT_NAME version)
 
+add_executable(osd_warp EXCLUDE_FROM_ALL tests/osd_warp.cpp src/osd.cpp)
+target_include_directories(osd_warp PRIVATE include)
+target_compile_features(osd_warp PRIVATE cxx_std_20)
+target_compile_definitions(osd_warp PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+target_link_libraries(osd_warp PRIVATE d3d11 user32)
+
 install(TARGETS NVSmooth30 RUNTIME DESTINATION . LIBRARY DESTINATION .)
 
