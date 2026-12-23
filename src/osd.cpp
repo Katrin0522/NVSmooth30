@@ -42,6 +42,8 @@ void Osd::paint(bool bgra) {
     if (route_ == Route::Pending) snprintf(text, sizeof(text), "DX11 CHECKING");
     else snprintf(text, sizeof(text), "NVP: %-8s  %s", active_ ? "DETECTED" : "UNSEEN", route);
     line(text, 29, active_ ? 0xff70ff70 : (bgra ? 0xffffc050 : 0xff50c0ff));
+    line(!sent_ ? "MOTION: NO REQUEST SENT" :
+         *sent_ ? "MOTION: ON REQUEST SENT" : "MOTION: OFF REQUEST SENT", 51, 0xffeeeeee);
     last_bgra_ = bgra;
     dirty_ = false;
 }

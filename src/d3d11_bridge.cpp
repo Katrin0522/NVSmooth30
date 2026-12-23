@@ -35,7 +35,7 @@ bool readable_range(const void* address, std::size_t size) {
 // slots before calling them so a false-positive layout probe cannot jump into
 // arbitrary memory.  Win64 has a single native calling convention; RCX is
 // the wrapper object and the bool is passed as the second argument.
-bool activate_nvp_wrapper(void* wrapper) {
+bool request_motion(void* wrapper, bool enabled) {
     if (!readable_range(wrapper, sizeof(void*))) return false;
     void** table{};
     std::memcpy(&table, wrapper, sizeof(table));
@@ -46,15 +46,45 @@ bool activate_nvp_wrapper(void* wrapper) {
         return false;
 
     using ToggleFn = void (*)(void*, bool);
-    reinterpret_cast<ToggleFn>(table[19])(wrapper, true);
-    reinterpret_cast<ToggleFn>(table[20])(wrapper, true);
-    logf("[nvs30-bridge] enabled NvPresent wrapper private toggles (slots 19/20): wrapper=%p.\n",
-         wrapper);
+    reinterpret_cast<ToggleFn>(table[19])(wrapper, enabled);
+    reinterpret_cast<ToggleFn>(table[20])(wrapper, enabled);
+    logf("[motion] %s request sent to NvPresent wrapper=%p; generation unverified.\n",
+         enabled ? "ON" : "OFF", wrapper);
     return true;
 }
 }
 
 D3D11Bridge::~D3D11Bridge() { reset(); }
+
+void D3D11Bridge::update_motion(IDXGISwapChain* native, bool bridged, bool pressed) {
+    if (bridged != last_bridged_) {
+        sent_.reset();
+        last_bridged_ = bridged;
+        native_probes_ = 0;
+    }
+    if (bridged && wrapper_confirmed_) sent_ = requested_.value_or(config().smooth_motion);
+    const bool current = requested_.value_or(config().smooth_motion);
+    if (!pressed && (bridged || sent_.has_value() || (!requested_ && current))) return;
+    if (!pressed && native_probes_ >= 64) return;
+    if (!bridged) ++native_probes_;
+    const bool target = pressed ? !current : current;
+    void* wrapper{};
+    std::size_t offset{};
+    // Never call a trampoline or the public swap chain as a private wrapper.
+    if (nvpresent::wrapper_active(bridged ? shadow_.Get() : native, &wrapper, &offset) &&
+        offset && request_motion(wrapper, target)) {
+        sent_ = requested_ = target;
+        if (bridged) wrapper_confirmed_ = true;
+    } else if (pressed) {
+        sent_.reset();
+        if (bridged) wrapper_confirmed_ = false;
+        else native_probes_ = 64;
+        logf("[motion] %s request NOT sent: no validated NvPresent wrapper (%s).\n",
+             target ? "ON" : "OFF", bridged ? "bridge" : "native");
+    } else if (native_probes_ == 64) {
+        logf("[motion] initial request NOT sent: no validated native wrapper.\n");
+    }
+}
 
 bool D3D11Bridge::wrapper_active() const noexcept {
     return nvpresent::wrapper_active(shadow_.Get());
@@ -84,6 +114,8 @@ DXGI_FORMAT D3D11Bridge::linear_format(DXGI_FORMAT format) {
 }
 
 void D3D11Bridge::reset() {
+    sent_.reset();
+    native_probes_ = 0;
     if (queue12_ && completion_fence_ && completion_value_)
         wait_for_gpu(completion_value_);
     if (completion_event_) CloseHandle(completion_event_);
@@ -421,7 +453,7 @@ bool D3D11Bridge::initialize(IDXGISwapChain* source, HWND hwnd) {
     // object discovered at a non-zero object offset.  The Present-trampoline
     // fallback is an activity signal, not a wrapper object.
     const bool real_wrapper_enabled =
-        wrapped && wrapper_offset != 0 && activate_nvp_wrapper(wrapper);
+        wrapped && wrapper_offset != 0 && request_motion(wrapper, requested_.value_or(config().smooth_motion));
     if (real_wrapper_enabled) {
         logf("[nvs30-bridge] >>> SUCCESS: NvPresent64 wrapped D3D12 shadow swapchain @ %p (wrapper @ %p) <<<\n",
              shadow_.Get(), wrapper);
@@ -510,9 +542,9 @@ HRESULT D3D11Bridge::present(IDXGISwapChain* source, HWND hwnd,
         void* wrapper{};
         std::size_t wrapper_offset{};
         if (nvpresent::wrapper_active(shadow_.Get(), &wrapper, &wrapper_offset) &&
-            wrapper_offset != 0 && activate_nvp_wrapper(wrapper)) {
+            wrapper_offset != 0 && request_motion(wrapper, requested_.value_or(config().smooth_motion))) {
             wrapper_confirmed_ = true;
-            logf("[nvs30-bridge] wrapper enabled after %d shadow Presents: wrapper=%p offset=+0x%zx.\n",
+            logf("[nvs30-bridge] wrapper configured after %d shadow Presents: wrapper=%p offset=+0x%zx.\n",
                  frames_presented_ + 1, wrapper, wrapper_offset);
         } else if (++frames_presented_ >= 64) {
             // Match the reference bridge: retire probing after 64 Presents

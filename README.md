@@ -58,6 +58,8 @@ Edit `NVSmooth30.ini` next to the loaded `version.dll` or `.asi` file. The mod c
 
 | INI key | Default | Purpose |
 |---|---:|---|
+| `SM86_SMOOTH_MOTION` | `1` | Initial requested state for the experimental NvPresent wrapper controls. |
+| `SM86_TOGGLE_KEY` | `F10` | Toggle while the game has focus, even with OSD disabled. F1–F12 except F11, or `NONE`. |
 | `SM86_ENABLE_OSD` | `1` | Show the DirectX 11 overlay by default. F11 toggles visibility. Set to `0` to disable the overlay and hotkey. |
 | `SM86_ENABLE_D3D11_BRIDGE` | `1` | Enable the experimental D3D11-to-D3D12 bridge; set to `0` to disable it. |
 | `SM86_FORCE_VSYNC` | `0` | Force swapchain sync interval 1. |
@@ -72,10 +74,14 @@ Example `NVSmooth30.ini`:
 
 ```ini
 [NVSmooth30]
+SM86_SMOOTH_MOTION=1
+SM86_TOGGLE_KEY=F10
 SM86_ENABLE_D3D11_BRIDGE=1
 SM86_ENABLE_OSD=1
 SM86_BASE_FPS_CAP=0
 ```
+
+The hotkey requires a validated private NvPresent wrapper on the current presentation path. With no wrapper (including some DX11 fallback sessions), the command is unavailable. `[motion]` in `nvsmooth30.log` records each attempt. `REQUEST SENT` only confirms that the two undocumented calls returned. Driver behavior is unverified and may vary. Hotkey changes last for this session only.
 
 Diagnostics are written to `nvsmooth30.log` beside the game executable.
 

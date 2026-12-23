@@ -8,6 +8,8 @@ public:
     HRESULT present(IDXGISwapChain* source, HWND hwnd, UINT sync_interval, UINT flags);
     bool active() const noexcept { return active_; }
     bool wrapper_active() const noexcept;
+    void update_motion(IDXGISwapChain* native, bool bridged, bool pressed);
+    std::optional<bool> motion_request() const { return sent_; }
     void reset();
 
 private:
@@ -19,6 +21,9 @@ private:
     static DXGI_FORMAT linear_format(DXGI_FORMAT format);
 
     bool active_{};
+    std::optional<bool> requested_, sent_;
+    bool last_bridged_{};
+    unsigned native_probes_{};
     bool initialization_failed_{};
     bool wrapper_confirmed_{};
     bool wrapper_retired_{};

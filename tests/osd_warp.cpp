@@ -23,13 +23,18 @@ int main() {
     int native_count = 0;
     for(auto route : {Osd::Route::Native, Osd::Route::Fallback, Osd::Route::Bridged}) {
         bool active = route == Osd::Route::Bridged;
+        if(route != Osd::Route::Native) osd.motion(active);
         osd.status(active,route); osd.before_present(chain.Get()); ctx->CopyResource(read.Get(),buf.Get());
         D3D11_MAPPED_SUBRESOURCE m{};
         if(FAILED(ctx->Map(read.Get(),0,D3D11_MAP_READ,0,&m))) return 4;
         int count=0;
         for(int y=45;y<59;y++) for(int x=16;x<400;x++)
             count += ((UINT*)m.pData)[y*m.RowPitch/4+x]==(active?0xff70ff70u:0xff50c0ffu);
-        ctx->Unmap(read.Get(),0); printf("active=%d colored pixels=%d\n",active,count);
+        int motion=0;
+        for(int y=67;y<81;y++) for(int x=16;x<400;x++)
+            motion += ((UINT*)m.pData)[y*m.RowPitch/4+x]==0xffeeeeeeu;
+        ctx->Unmap(read.Get(),0); printf("active=%d colored pixels=%d motion=%d\n",active,count,motion);
+        if(motion<100) return 7;
         if(count<100) return 5;
         if(route == Osd::Route::Native) native_count = count;
         if(route == Osd::Route::Fallback && count == native_count) return 6;

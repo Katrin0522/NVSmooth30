@@ -11,6 +11,9 @@ constexpr char defaults[] =
     "[NVSmooth30]\r\n"
     "; DX11 overlay: press F11 to toggle visibility.\r\n"
     "SM86_ENABLE_OSD=1\r\n"
+    "; Experimental NvPresent request. F1-F12 except F11; NONE disables the hotkey.\r\n"
+    "SM86_SMOOTH_MOTION=1\r\n"
+    "SM86_TOGGLE_KEY=F10\r\n"
     "SM86_ENABLE_D3D11_BRIDGE=1\r\n"
     "SM86_FORCE_VSYNC=0\r\n"
     "SM86_DIAGNOSTICS=0\r\n"
@@ -69,6 +72,13 @@ void load_config(HMODULE module) {
             if (!_wcsicmp(value.c_str(), s)) { target = false; return; }
     };
     flag(L"SM86_ENABLE_OSD", g_config.enable_osd);
+    flag(L"SM86_SMOOTH_MOTION", g_config.smooth_motion);
+    const auto key = read(L"SM86_TOGGLE_KEY");
+    if (!_wcsicmp(key.c_str(), L"NONE")) g_config.toggle_key = 0;
+    for (int i = 1; i <= 12; ++i) {
+        if (i != 11 && !_wcsicmp(key.c_str(), (L"F" + std::to_wstring(i)).c_str()))
+            g_config.toggle_key = VK_F1 + i - 1;
+    }
     flag(L"SM86_ENABLE_D3D11_BRIDGE", g_config.enable_d3d11_bridge);
     flag(L"SM86_FORCE_VSYNC", g_config.force_vsync);
     flag(L"SM86_DIAGNOSTICS", g_config.diagnostics);

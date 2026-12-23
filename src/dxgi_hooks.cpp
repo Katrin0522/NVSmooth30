@@ -117,6 +117,13 @@ HRESULT dispatch_present(IDXGISwapChain* swapchain, UINT sync_interval, UINT fla
         const bool active = bridged ? g_bridge.wrapper_active() : wrapper_detected(swapchain);
         if (active && !g_smooth_active.exchange(true))
             logf("[nvs30] NvPresent wrapper or Present hook detected; frame generation unverified.\n");
+        static bool was_down{};
+        const int key = config().toggle_key;
+        const bool down = key && (GetAsyncKeyState(key) & 0x8000);
+        const bool pressed = down && !was_down && GetForegroundWindow() == swapchain_hwnd(swapchain);
+        was_down = down;
+        g_bridge.update_motion(swapchain, bridged, pressed);
+        g_osd.motion(g_bridge.motion_request());
         g_osd.status(active, bridged ? Osd::Route::Bridged :
                              attempted ? Osd::Route::Fallback : Osd::Route::Native);
         g_pacer.wait();
